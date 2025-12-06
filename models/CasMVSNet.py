@@ -288,7 +288,12 @@ def homo_warping(src_fea, src_proj, ref_proj, depth_values):
     height, width = src_fea.shape[2], src_fea.shape[3]
 
     with torch.no_grad():
-        proj = torch.matmul(src_proj, torch.inverse(ref_proj))
+        # Inversion sur CPU pour éviter le bug cuSOLVER
+        ref_proj_cpu = ref_proj.detach().cpu()
+        ref_proj_inv_cpu = torch.inverse(ref_proj_cpu)
+        ref_proj_inv = ref_proj_inv_cpu.to(src_proj.device)
+        proj = torch.matmul(src_proj, ref_proj_inv)
+
         rot = proj[:, :3, :3]  # [B,3,3]
         trans = proj[:, :3, 3:4]  # [B,3,1]
 

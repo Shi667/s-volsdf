@@ -55,9 +55,32 @@ class MVSDataset(Dataset):
         self.image_paths_idr = sorted(glob_imgs(image_dir))
         n_images = len(self.image_paths_idr)
 
+        # camera_dict = np.load(cam_file)
+        # scale_mats = [camera_dict['scale_mat_%d' % idx].astype(np.float32) for idx in range(n_images)]
+        # world_mats = [camera_dict['world_mat_%d' % idx].astype(np.float32) for idx in range(n_images)]
+
+        # ---- CHANGE: to avoid the error of scan5's scale_mat ----
+
         camera_dict = np.load(cam_file)
-        scale_mats = [camera_dict['scale_mat_%d' % idx].astype(np.float32) for idx in range(n_images)]
-        world_mats = [camera_dict['world_mat_%d' % idx].astype(np.float32) for idx in range(n_images)]
+
+        # Compter SEULEMENT les scale_mat_X (pas les _inv)
+        scale_keys = [k for k in camera_dict.keys() if k.startswith('scale_mat_') and '_inv' not in k]
+        world_keys = [k for k in camera_dict.keys() if k.startswith('world_mat_') and '_inv' not in k]
+
+        nb_scale = len(scale_keys)
+        nb_world = len(world_keys)
+
+        print(f"DEBUG: Found {nb_scale} scale_mat, {nb_world} world_mat")
+
+        assert nb_scale == nb_world, "Inconsistent number of scale_mat and world_mat"
+
+        n_images = min(len(self.image_paths_idr), nb_scale)
+        self.image_paths_idr = self.image_paths_idr[:n_images]
+
+        scale_mats = [camera_dict[f'scale_mat_{idx}'].astype(np.float32) for idx in range(n_images)]
+        world_mats = [camera_dict[f'world_mat_{idx}'].astype(np.float32) for idx in range(n_images)]
+
+
 
         self.intrinsics_idr = []
         self.pose_idr = []

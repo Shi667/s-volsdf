@@ -116,11 +116,41 @@ class SceneDataset(torch.utils.data.Dataset):
             self.cam_file = os.path.join(data_dir_root, data_dir, 'scan114', 'cameras.npz')
         assert os.path.exists(image_dir), "Data directory is empty"
         assert os.path.exists(self.cam_file), "Data directory is empty"
+        # image_paths = sorted(utils.glob_imgs(image_dir))
+        # self.n_images = len(image_paths)
+        # camera_dict = np.load(self.cam_file)
+        # scale_mats = [camera_dict['scale_mat_%d' % idx].astype(np.float32) for idx in range(self.n_images)]
+        # world_mats = [camera_dict['world_mat_%d' % idx].astype(np.float32) for idx in range(self.n_images)]
+
+        # --- changed to this for consistent ordering ---
+
         image_paths = sorted(utils.glob_imgs(image_dir))
-        self.n_images = len(image_paths)
         camera_dict = np.load(self.cam_file)
-        scale_mats = [camera_dict['scale_mat_%d' % idx].astype(np.float32) for idx in range(self.n_images)]
-        world_mats = [camera_dict['world_mat_%d' % idx].astype(np.float32) for idx in range(self.n_images)]
+
+        # Ne garder que les vraies scale_mat_X / world_mat_X (sans _inv)
+        scale_keys = [k for k in camera_dict.keys()
+                    if k.startswith('scale_mat_') and '_inv' not in k]
+        world_keys = [k for k in camera_dict.keys()
+                    if k.startswith('world_mat_') and '_inv' not in k]
+
+        nb_scale = len(scale_keys)
+        nb_world = len(world_keys)
+        print(f"DEBUG SceneDataset: {nb_scale} scale_mat, {nb_world} world_mat")
+        assert nb_scale == nb_world, "Inconsistent number of scale_mat and world_mat in cameras.npz"
+
+        # Nombre d’images effectif
+        self.n_images = min(len(image_paths), nb_scale)
+
+        # Tronquer la liste d’images pour qu’elle soit cohérente
+        image_paths = image_paths[:self.n_images]
+
+        # Charger uniquement les index existants
+        scale_mats = [camera_dict[f'scale_mat_{idx}'].astype(np.float32)
+                    for idx in range(self.n_images)]
+        world_mats = [camera_dict[f'world_mat_{idx}'].astype(np.float32)
+                    for idx in range(self.n_images)]
+
+
 
         # low res
         rgb = rend_util.load_rgb(image_paths[0]) # (C, H, W)

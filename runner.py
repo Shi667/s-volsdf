@@ -345,19 +345,31 @@ def filter_depth(scan_folder, out_folder, plyfilename):
             all_srcview_geomask.append(geo_mask)
 
         depth_est_averaged = (sum(all_srcview_depth_ests) + ref_depth_est) / (geo_mask_sum + 1)
+        # OLD: geo_mask strict multi-vues
         geo_mask = geo_mask_sum >= args.thres_view
+
+        # NEW: désactive le filtre géométrique, n'utilise que le photo_mask
+        # geo_mask = np.ones_like(photo_mask, dtype=bool)
+
+
+
         final_mask = np.logical_and(photo_mask, geo_mask)
         if args.eval_mask:
             eval_mask_dir = os.path.join(args.data_dir_root, args.vol.dataset.data_dir, 'eval_mask')
+            scan_name = os.path.basename(out_folder)  # 'scan82'
+
             if args.vol.dataset.data_dir == 'BlendedMVS':
-                eval_mask_path = os.path.join(eval_mask_dir, out_folder.split('/')[-1], "mask/{:0>8}.png".format(ref_view))
+                eval_mask_path = os.path.join(eval_mask_dir, scan_name, "mask/{:0>8}.png".format(ref_view))
             elif args.vol.dataset.data_dir == 'DTU':
-                eval_mask_path = os.path.join(eval_mask_dir, out_folder.split('/')[-1], "mask/{:0>3}.png".format(ref_view))
-                if not os.path.exists(eval_mask_path):  
-                    eval_mask_path = os.path.join(eval_mask_dir, out_folder.split('/')[-1], "{:0>3}.png".format(ref_view))
+                eval_mask_path = os.path.join(eval_mask_dir, scan_name, "mask/{:0>3}.png".format(ref_view))
+                if not os.path.exists(eval_mask_path):
+                    eval_mask_path = os.path.join(eval_mask_dir, scan_name, "{:0>3}.png".format(ref_view))
             else:
                 raise NotImplementedError
+
+            print("DEBUG eval_mask_path:", eval_mask_path)
             assert os.path.exists(eval_mask_path)
+
 
             eval_mask = read_img(eval_mask_path)
             if len(eval_mask.shape) == 3:
