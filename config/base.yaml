@@ -53,6 +53,6 @@ filter_only: false # already inferred depth, apply different filter parameters
 ## filter
 filter_dist: 2
 filter_diff: 0.1
-conf: 0.0
-thres_view: 1
+conf: 0
+thres_view: 0
 num_worker: 4
